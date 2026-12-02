@@ -2,7 +2,7 @@
 'use strict';
 
 const app = document.getElementById('app');
-const state = {data: null, q: '', cat: 'all', sort: 'fresh', os: detectOS()};
+const state = {data: null, q: '', cat: 'all', os: detectOS()};
 
 const PLAT = {
     windows: 'Windows', linux: 'Linux', macos: 'macOS', android: 'Android', web: 'Браузер', any: 'Любая система', aux: 'Служебный',
@@ -17,6 +17,7 @@ const plural = (n, one, few, many) => {
     return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
 };
 const num = n => new Intl.NumberFormat('ru').format(n);
+const loads = n => `${num(n)} ${plural(n, 'загрузка', 'загрузки', 'загрузок')}`;
 
 function bytes(n) {
     if (!n && n !== 0)
@@ -39,11 +40,11 @@ function ago(iso) {
         return '';
     const rtf = new Intl.RelativeTimeFormat('ru', {numeric: 'auto'});
     const s = (new Date(iso) - Date.now()) / 1000;
-    const steps = [[60, 'second'], [3600, 'minute'], [86400, 'hour'], [86400 * 7, 'day'], [86400 * 30, 'week'], [86400 * 365, 'month'], [Infinity, 'year']];
-    const div = {second: 1, minute: 60, hour: 3600, day: 86400, week: 86400 * 7, month: 86400 * 30, year: 86400 * 365};
-    for (const [lim, unit] of steps) {
+    const steps = [[60, 'second', 1], [3600, 'minute', 60], [86400, 'hour', 3600], [86400 * 7, 'day', 86400],
+        [86400 * 30, 'week', 86400 * 7], [86400 * 365, 'month', 86400 * 30], [Infinity, 'year', 86400 * 365]];
+    for (const [lim, unit, div] of steps) {
         if (Math.abs(s) < lim)
-            return rtf.format(Math.round(s / div[unit]), unit);
+            return rtf.format(Math.round(s / div), unit);
     }
     return '';
 }
@@ -53,7 +54,6 @@ function md(text) {
         return '';
     if (window.marked && window.DOMPurify) {
         const html = DOMPurify.sanitize(marked.parse(text, {gfm: true, breaks: false}));
-        // Внешние ссылки — в новой вкладке.
         return html.replace(/<a href="(https?:)/g, '<a target="_blank" rel="noopener" href="$1');
     }
     return `<p>${esc(text).replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>')}</p>`;
@@ -61,8 +61,7 @@ function md(text) {
 
 function detectOS() {
     const p = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
-    const ua = navigator.userAgent.toLowerCase();
-    if (/android/.test(ua))
+    if (/android/.test(navigator.userAgent.toLowerCase()))
         return 'android';
     if (/win/.test(p))
         return 'windows';
@@ -90,29 +89,30 @@ async function copy(text, what = 'Скопировано') {
     }
 }
 
+function monogram(name) {
+    const w = name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean);
+    return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase();
+}
+
 function pico(p, size) {
     const style = `--c:${esc(p.color)}${size ? `;--s:${size}px` : ''}`;
     if (p.icon)
         return `<span class="pico img" style="${style}"><img src="${esc(p.icon)}" alt="" loading="lazy"></span>`;
-    const letters = p.name.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean);
-    const mono = (letters.length > 1 ? letters[0][0] + letters[1][0] : (letters[0] || '?').slice(0, 2)).toUpperCase();
-    return `<span class="pico" style="${style}" aria-hidden="true">${esc(mono)}</span>`;
+    return `<span class="pico" style="${style}" aria-hidden="true">${esc(monogram(p.name))}</span>`;
 }
 
 const plats = list => `<span class="plats" title="${list.map(x => PLAT[x] || x).join(', ')}">${list.map(x => icon(`p-${x}`)).join('')}</span>`;
 const statusBadge = s => `<span class="badge s-${esc(s)}">${STATUS[s] || esc(s)}</span>`;
-
-// Последняя стабильная версия (если есть только бета — она).
 const latest = p => p.releases.find(r => !r.prerelease) || p.releases[0] || null;
 const realAssets = r => (r?.assets || []).filter(a => a.platform !== 'aux');
+const cover = p => p.screens[0]?.src || null;
+const project = id => state.data.projects.find(p => p.id === id);
+const categoryName = id => state.data.site.categories.find(c => c.id === id)?.name || id;
 
-// Лучший файл для этой системы: совпадение по ОС → «любая» → первый.
 function bestAsset(r, os) {
     const files = realAssets(r);
     return files.find(a => a.platform === os) || files.find(a => a.platform === 'any') || null;
 }
-
-const project = id => state.data.projects.find(p => p.id === id);
 
 // ---------- маршруты ----------
 function route() {
@@ -132,7 +132,7 @@ function route() {
 
 function setView(html, title) {
     app.innerHTML = `<div class="view">${html}</div>`;
-    document.title = title ? `${title} — PasWidget` : 'PasWidget';
+    document.title = title ? `${title} — PasWidget` : 'PasWidget — весь софт MrPastio';
 }
 
 // ---------- главная ----------
@@ -143,37 +143,41 @@ function filtered() {
         list = list.filter(p => [p.name, p.tagline, p.about, ...(p.tags || []), ...(p.platforms || []).map(x => PLAT[x])]
             .join(' ').toLowerCase().includes(q));
     }
-    const rank = p => (p.status === 'archive' ? 1 : 0);
-    if (state.sort === 'name')
-        list.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-    else
-        list.sort((a, b) => rank(a) - rank(b) || (b.updated || '').localeCompare(a.updated || ''));
-    return list;
+    const rank = p => (p.status === 'archive' ? 2 : p.screens.length ? 0 : 1);
+    return list.sort((a, b) => rank(a) - rank(b) || (b.updated || '').localeCompare(a.updated || ''));
 }
 
-function card(p) {
+function coverBlock(p) {
+    if (cover(p)) {
+        return `<div class="cover"><img src="${esc(cover(p))}" alt="${esc(p.name)}" loading="lazy">
+          ${p.screens.length > 1 ? `<span class="count">${icon('i-image')}${p.screens.length}</span>` : ''}</div>`;
+    }
+    const mark = p.icon ? `<img src="${esc(p.icon)}" alt="">` : esc(monogram(p.name));
+    return `<div class="cover gen"><span class="mono-big">${mark}</span></div>`;
+}
+
+function card(p, i) {
     const r = latest(p);
-    return `<a class="card" href="#/p/${p.id}" style="--c:${esc(p.color)}">
-      <div class="card-head">${pico(p)}
-        <div style="min-width:0"><h3>${esc(p.name)}</h3><div class="tag">${esc(categoryName(p.category))}</div></div>
-        <span style="margin-left:auto">${statusBadge(p.status)}</span>
-      </div>
-      <p class="desc">${esc(p.tagline)}</p>
-      <div class="card-foot">
-        ${plats(p.platforms)}
-        ${r ? `<span class="badge ver" style="--c:${esc(p.color)}">v${esc(r.version)}</span>` : p.demo ? '<span class="badge none">онлайн</span>' : '<span class="badge none">скоро</span>'}
-        <span class="when">${p.updated ? esc(ago(p.updated)) : ''}</span>
+    const ver = r ? `<span class="badge ver" style="--c:${esc(p.color)}">v${esc(r.version)}</span>`
+        : p.demo ? '<span class="badge online">онлайн</span>' : '<span class="badge none">скоро</span>';
+    return `<a class="card rise" href="#/p/${p.id}" style="--c:${esc(p.color)};--i:${i}">
+      ${coverBlock(p)}
+      <div class="card-body">
+        <div class="card-head">${pico(p)}
+          <div style="min-width:0"><h3>${esc(p.name)}</h3><div class="tag">${esc(categoryName(p.category))}</div></div>
+          ${statusBadge(p.status)}
+        </div>
+        <p class="desc">${esc(p.tagline)}</p>
+        <div class="card-foot">${plats(p.platforms)}${ver}<span class="when">${p.updated ? esc(ago(p.updated)) : ''}</span></div>
       </div>
     </a>`;
 }
 
-const categoryName = id => state.data.site.categories.find(c => c.id === id)?.name || id;
-
 function renderGrid() {
-    const list = filtered();
     const grid = document.getElementById('grid');
     if (!grid)
         return;
+    const list = filtered();
     grid.innerHTML = list.length
         ? `<div class="grid">${list.map(card).join('')}</div>`
         : `<div class="empty"><b>Ничего не нашлось</b>Попробуй другое слово или раздел «Все».</div>`;
@@ -185,13 +189,29 @@ function allReleases() {
 }
 
 function feedItem({p, r}) {
-    const firstLine = (r.notes || '').replace(/[#*_`>\[\]]/g, '').split('\n').map(s => s.trim()).find(Boolean) || r.name || '';
+    const firstLine = (r.notes || '').replace(/[#*_`>[\]]/g, '').split('\n').map(s => s.trim()).find(Boolean) || r.name || '';
     return `<a class="feed-item" href="#/p/${p.id}/versions/${encodeURIComponent(r.version)}" style="--c:${esc(p.color)}">
       ${pico(p)}
       <div style="min-width:0"><div class="t"><b>${esc(p.name)}</b><span class="badge ver" style="--c:${esc(p.color)}">v${esc(r.version)}</span>${r.prerelease ? '<span class="badge pre">бета</span>' : ''}</div>
       ${firstLine ? `<div class="n">${esc(firstLine)}</div>` : ''}</div>
+      ${cover(p) ? `<span class="thumb"><img src="${esc(cover(p))}" alt="" loading="lazy"></span>` : '<span></span>'}
       <span class="d">${esc(ago(r.date))}</span>
     </a>`;
+}
+
+function showcase() {
+    // Три свежих программы со скриншотами — веером справа от заголовка.
+    const pick = state.data.projects.filter(p => cover(p) && p.status !== 'archive')
+        .sort((a, b) => (b.updated || '').localeCompare(a.updated || '')).slice(0, 3).reverse();
+    if (!pick.length)
+        return '';
+    return `<div class="show" id="show" aria-label="Скриншоты программ"><div class="show-in">
+      ${pick.map(p => `<a class="shot" href="#/p/${p.id}" style="--c:${esc(p.color)}" title="${esc(p.name)}">
+        <div class="chrome"><i></i><i></i><i></i><span>${esc(p.name)}</span></div>
+        <img src="${esc(cover(p))}" alt="${esc(p.name)}">
+        <span class="shot-tag">${pico(p, 20)}${esc(p.name)}</span>
+      </a>`).join('')}
+    </div></div>`;
 }
 
 function renderHome() {
@@ -201,21 +221,26 @@ function renderHome() {
     setView(`
       <section class="hero">
         <div>
-          <span class="eyebrow"><span class="dot"></span>${esc(site.owner)}</span>
+          <span class="eyebrow"><span class="dot">${icon('i-sparkle')}</span>${esc(site.owner)} · весь софт в одном месте</span>
           <h1><span>${esc(site.title)}</span></h1>
-          <p>${esc(site.tagline)}</p>
+          <p class="lead">${esc(site.tagline)}</p>
+          <div class="hero-cta">
+            <a class="btn primary big" href="#catalog" data-scroll="catalog">${icon('c-apps')}Смотреть программы</a>
+            <button class="btn ghost big" data-open-verify>${icon('i-shield')}Проверить файл</button>
+          </div>
+          <div class="stats">
+            <div class="stat"><b>${num(stats.projects)}</b><span>${plural(stats.projects, 'программа', 'программы', 'программ')}</span></div>
+            <div class="stat"><b>${num(stats.releases)}</b><span>${plural(stats.releases, 'версия', 'версии', 'версий')}</span></div>
+            <div class="stat"><b>${num(stats.downloads)}</b><span>${plural(stats.downloads, 'загрузка', 'загрузки', 'загрузок')}</span></div>
+          </div>
         </div>
-        <div class="stats">
-          <div class="stat"><b>${num(stats.projects)}</b><span>${plural(stats.projects, 'проект', 'проекта', 'проектов')}</span></div>
-          <div class="stat"><b>${num(stats.releases)}</b><span>${plural(stats.releases, 'версия', 'версии', 'версий')}</span></div>
-          <div class="stat"><b>${num(stats.downloads)}</b><span>${plural(stats.downloads, 'загрузка', 'загрузки', 'загрузок')}</span></div>
-        </div>
+        ${showcase()}
       </section>
-      <div class="toolbar">
+      <div class="toolbar" id="catalog">
         <label class="search">${icon('i-search')}<input id="q" type="search" placeholder="Найти программу…" value="${esc(state.q)}" autocomplete="off" aria-label="Поиск"><kbd>/</kbd></label>
         <div class="chips">
-          <button class="chip" data-cat="all">Все <small>${projects.length}</small></button>
-          ${site.categories.filter(c => counts[c.id]).map(c => `<button class="chip" data-cat="${esc(c.id)}">${esc(c.name)} <small>${counts[c.id]}</small></button>`).join('')}
+          <button class="chip" data-cat="all">${icon('i-sparkle')}Все <small>${projects.length}</small></button>
+          ${site.categories.filter(c => counts[c.id]).map(c => `<button class="chip" data-cat="${esc(c.id)}">${icon(`c-${c.id}`)}${esc(c.name)} <small>${counts[c.id]}</small></button>`).join('')}
         </div>
       </div>
       <div id="grid"></div>
@@ -234,55 +259,65 @@ function renderHome() {
         state.cat = c.dataset.cat;
         renderGrid();
     }));
+    wireShowcase();
+}
+
+// Веер чуть поворачивается за курсором.
+function wireShowcase() {
+    const show = document.getElementById('show');
+    if (!show || matchMedia('(hover: none)').matches)
+        return;
+    const hero = show.closest('.hero');
+    hero.addEventListener('pointermove', e => {
+        const r = show.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        show.style.setProperty('--ry', `${(x * 10).toFixed(2)}deg`);
+        show.style.setProperty('--rx', `${(-y * 8).toFixed(2)}deg`);
+    });
+    hero.addEventListener('pointerleave', () => {
+        show.style.setProperty('--ry', '0deg');
+        show.style.setProperty('--rx', '0deg');
+    });
 }
 
 function renderUpdates() {
     const all = allReleases();
     setView(`
       <a class="crumbs" href="#/">${icon('i-back')}Весь софт</a>
-      <section class="hero" style="padding-top:28px"><div><h1 style="font-size:clamp(36px,5vw,52px)">Обновления</h1>
-      <p>Все версии всех программ, новые сверху.</p></div></section>
+      <h1 class="h-page">Обновления</h1>
+      <p class="muted" style="margin:0 0 26px;font-size:17px">Все версии всех программ, новые сверху.</p>
       ${all.length ? `<div class="feed">${all.map(feedItem).join('')}</div>` : '<div class="empty"><b>Пока пусто</b>Здесь появятся новые версии.</div>'}
     `, 'Обновления');
 }
 
-// ---------- страница проекта ----------
-function downloadButton(p, a, big = true) {
-    return `<a class="btn primary ${big ? 'big' : 'sm'}" href="${esc(a.url)}" style="--c:${esc(p.color)}" download>
+// ---------- страница программы ----------
+function downloadButton(p, a) {
+    return `<a class="btn primary big" href="${esc(a.url)}" style="--c:${esc(p.color)}" download>
       ${icon('i-download')}<span>Скачать${a.platform !== 'any' ? ` для ${PLAT[a.platform]}` : ''}</span><span class="sub">${bytes(a.size)}</span></a>`;
 }
 
-function getbar(p) {
+function getBlock(p) {
     const r = latest(p);
-    const actions = [];
+    const extra = [];
     if (p.demo)
-        actions.push(`<a class="btn ${r ? 'ghost' : 'primary big'}" style="--c:${esc(p.color)}" href="${esc(p.demo)}" target="_blank" rel="noopener">${icon('i-play')}Открыть онлайн</a>`);
+        extra.push(`<a class="btn ${r ? 'ghost big' : 'primary big'}" style="--c:${esc(p.color)}" href="${esc(p.demo)}" target="_blank" rel="noopener">${icon('i-play')}Открыть онлайн</a>`);
     if (p.source)
-        actions.push(`<a class="btn ghost" href="${esc(p.source)}" target="_blank" rel="noopener">${icon('i-code')}Исходники</a>`);
-
+        extra.push(`<a class="btn ghost big" href="${esc(p.source)}" target="_blank" rel="noopener">${icon('i-code')}Исходники</a>`);
     if (!r) {
-        return `<div class="getbar" style="--c:${esc(p.color)}">
-          ${actions.join('')}
-          <div class="info">${p.demo ? 'Работает в браузере, скачивать не нужно.' : '<b>Версий пока нет.</b> Как только выйдет первая, она появится здесь.'}</div>
-        </div>`;
+        return `<div class="get"><div class="get-row">${extra.join('')}</div>
+          <div class="info">${p.demo ? 'Работает в браузере — скачивать ничего не нужно.' : 'Версий пока нет — первая появится здесь.'}</div></div>`;
     }
     const files = realAssets(r);
-    const best = bestAsset(r, state.os);
-    const others = files.filter(a => a !== best);
-    const main = best
-        ? downloadButton(p, best)
-        : files.length === 1 ? downloadButton(p, files[0])
-            : `<a class="btn primary big" style="--c:${esc(p.color)}" href="#/p/${p.id}/versions">${icon('i-download')}Выбрать файл</a>`;
-    const shown = best || files.length === 1 ? (best || files[0]) : null;
-    const rest = others.filter(a => a !== shown);
-    return `<div class="getbar" style="--c:${esc(p.color)}">
-      ${files.length ? main : ''}
-      <div class="info"><b>v${esc(r.version)}</b>${r.prerelease ? ' · бета' : ''} · ${esc(date(r.date))}<br>
-        ${shown?.sha256 ? `<button class="hash" data-copy="${shown.sha256}" title="Скопировать SHA-256">${icon('i-shield')}SHA-256 ${shown.sha256.slice(0, 12)}… ${icon('i-copy')}</button>` : `${num(p.downloads)} ${plural(p.downloads, 'загрузка', 'загрузки', 'загрузок')}`}
-      </div>
-      <span class="spacer"></span>
-      ${actions.join('')}
-      ${rest.length ? `<div class="other-os" style="flex-basis:100%">Другие файлы: ${rest.slice(0, 4).map(a => `<a href="${esc(a.url)}" download>${icon(`p-${a.platform}`)}${esc(a.name)}</a>`).join('')}${rest.length > 4 ? `<a href="#/p/${p.id}/versions">ещё ${rest.length - 4}</a>` : ''}</div>` : ''}
+    const best = bestAsset(r, state.os) || (files.length === 1 ? files[0] : null);
+    const main = best ? downloadButton(p, best)
+        : files.length ? `<a class="btn primary big" style="--c:${esc(p.color)}" href="#/p/${p.id}/versions">${icon('i-download')}Выбрать файл</a>` : '';
+    const rest = files.filter(a => a !== best);
+    return `<div class="get">
+      <div class="get-row">${main}${extra.join('')}</div>
+      <div class="info"><span><b>v${esc(r.version)}</b>${r.prerelease ? ' · бета' : ''} · ${esc(date(r.date))}</span>
+        ${best?.sha256 ? `<button class="hash" data-copy="${best.sha256}" title="Скопировать SHA-256">${icon('i-shield')}SHA-256 ${best.sha256.slice(0, 12)}… ${icon('i-copy')}</button>` : ''}
+        ${p.downloads ? `<span>${loads(p.downloads)}</span>` : ''}</div>
+      ${rest.length ? `<div class="other-os">Другие файлы: ${rest.slice(0, 4).map(a => `<a href="${esc(a.url)}" download>${icon(`p-${a.platform}`)}${esc(a.name)}</a>`).join('')}${rest.length > 4 ? `<a href="#/p/${p.id}/versions">ещё ${rest.length - 4}</a>` : ''}</div>` : ''}
     </div>`;
 }
 
@@ -290,7 +325,7 @@ function fileRow(p, a) {
     return `<div class="file ${a.platform === 'aux' ? 'aux' : ''}">
       <span class="fi" title="${esc(PLAT[a.platform])}">${icon(`p-${a.platform}`)}</span>
       <div style="min-width:0"><div class="fn" title="${esc(a.name)}">${esc(a.name)}</div>
-        <div class="fm"><span>${esc(a.kind)}</span><span>${bytes(a.size)}</span>${a.platform !== 'aux' ? `<span>${num(a.downloads)} ${plural(a.downloads, 'загрузка', 'загрузки', 'загрузок')}</span>` : ''}
+        <div class="fm"><span>${esc(a.kind)}</span><span>${bytes(a.size)}</span>${a.platform !== 'aux' ? `<span>${loads(a.downloads)}</span>` : ''}
         ${a.sha256 ? `<button class="hash" data-copy="${a.sha256}" title="Скопировать SHA-256 целиком">${a.sha256.slice(0, 16)}… ${icon('i-copy')}</button>` : ''}</div>
       </div>
       <div class="acts">
@@ -335,11 +370,22 @@ function verifyBox(p) {
       </div>
       <div class="box">
         <h3>${icon('i-code')}Проверить командой</h3>
-        <p>${a ? `Для <b>${esc(a.name)}</b> (v${esc(r.version)}).` : 'Здесь появятся команды, когда выйдет первая версия.'}</p>
+        <p>${a ? `Для <b>${esc(a.name)}</b> (v${esc(r.version)}).` : p.demo ? 'Эта программа работает в браузере — проверять нечего.' : 'Здесь появятся команды, когда выйдет первая версия.'}</p>
         ${a ? cmds : ''}
         ${a?.sha256 ? `<p style="margin-top:14px"><a class="link" href="https://www.virustotal.com/gui/file/${a.sha256}" target="_blank" rel="noopener">Отчёт VirusTotal по этому файлу ↗</a></p>` : ''}
       </div>
     </div>`;
+}
+
+function gallery(p) {
+    // Первый снимок уже стоит в шапке страницы — в галерее остальные.
+    const rest = p.screens.slice(1);
+    if (!rest.length)
+        return '';
+    return `<div class="gallery ${rest.length === 1 ? 'one' : ''}">${rest.map((s, j) => `<figure>
+      <button data-shot="${j + 1}" data-project="${p.id}" aria-label="Открыть скриншот ${j + 2}"><img src="${esc(s.src)}" alt="${esc(s.caption || p.name)}" loading="lazy"></button>
+      ${s.caption ? `<figcaption>${esc(s.caption)}</figcaption>` : ''}
+    </figure>`).join('')}</div>`;
 }
 
 function renderProject(id, tab, version) {
@@ -350,25 +396,25 @@ function renderProject(id, tab, version) {
     }
     const r = latest(p);
     const tabs = [['about', 'Обзор'], ['versions', 'Версии', p.releases.length], ['verify', 'Проверка']];
-    let body = '';
+    let body;
     if (tab === 'versions') {
         body = p.releases.length
             ? `<div class="rels">${p.releases.map((x, i) => releaseBlock(p, x, version ? x.version === version : i === 0, x === r)).join('')}</div>`
-            : '<div class="empty"><b>Версий пока нет</b>Первая появится здесь, как только её опубликуют.</div>';
+            : `<div class="empty"><b>Версий пока нет</b>${p.demo ? 'Эта программа работает онлайн — кнопка «Открыть онлайн» выше.' : 'Первая появится здесь, как только её опубликуют.'}</div>`;
     } else if (tab === 'verify') {
         body = verifyBox(p);
     } else {
         body = `<div class="cols">
           <div>
+            ${gallery(p)}
             <div class="md">${md(p.about) || `<p>${esc(p.tagline)}</p>`}</div>
-            ${p.install ? `<div class="install"><h4>Как поставить</h4><div class="md">${md(p.install)}</div></div>` : ''}
-            ${p.screens.length ? `<div class="shots">${p.screens.map(s => `<button data-shot="${esc(s)}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+            ${p.install ? `<div class="install" style="--c:${esc(p.color)}"><h4>Как поставить</h4><div class="md">${md(p.install)}</div></div>` : ''}
           </div>
           <dl class="facts">
             <div><dt>Раздел</dt><dd>${esc(categoryName(p.category))}</dd></div>
             <div><dt>Система</dt><dd>${p.platforms.map(x => PLAT[x] || x).join(', ')}</dd></div>
             <div><dt>Состояние</dt><dd>${STATUS[p.status] || esc(p.status)}</dd></div>
-            <div><dt>Версия</dt><dd class="mono">${r ? `v${esc(r.version)}` : '—'}</dd></div>
+            <div><dt>Версия</dt><dd class="mono">${r ? `v${esc(r.version)}` : p.demo ? 'онлайн' : '—'}</dd></div>
             <div><dt>Версий всего</dt><dd>${p.releases.length}</dd></div>
             <div><dt>Загрузок</dt><dd>${num(p.downloads)}</dd></div>
             ${p.updated ? `<div><dt>Обновлено</dt><dd>${esc(date(p.updated))}</dd></div>` : ''}
@@ -376,23 +422,30 @@ function renderProject(id, tab, version) {
           </dl>
         </div>`;
     }
+    const c = cover(p);
     setView(`
       <a class="crumbs" href="#/">${icon('i-back')}Весь софт</a>
-      <section class="phead" style="--c:${esc(p.color)}">
-        ${pico(p)}
+      <section class="phero ${c ? '' : 'solo'}" style="--c:${esc(p.color)}">
+        ${c ? `<div class="phero-bg" aria-hidden="true"><img src="${esc(c)}" alt=""></div>` : ''}
         <div style="min-width:0">
+          ${pico(p)}
           <h1>${esc(p.name)}</h1>
           <p class="tl">${esc(p.tagline)}</p>
           <div class="meta-row">
             ${statusBadge(p.status)}
-            <span class="pill">${esc(categoryName(p.category))}</span>
+            <span class="pill">${icon(`c-${p.category}`)}${esc(categoryName(p.category))}</span>
             ${p.platforms.map(x => `<span class="pill">${icon(`p-${x}`)}${PLAT[x] || esc(x)}</span>`).join('')}
             ${(p.tags || []).map(t => `<span class="pill">${esc(t)}</span>`).join('')}
           </div>
+          ${getBlock(p)}
         </div>
+        ${c ? `<button class="frame" style="--c:${esc(p.color)}" data-shot="0" data-project="${p.id}" aria-label="Открыть скриншоты">
+          <div class="chrome"><i></i><i></i><i></i><span>${esc(p.name)}</span></div>
+          <img src="${esc(c)}" alt="${esc(p.screens[0].caption || p.name)}">
+          ${p.screens.length > 1 ? `<span class="more">${icon('i-image')}${p.screens.length} ${plural(p.screens.length, 'снимок', 'снимка', 'снимков')}</span>` : ''}
+        </button>` : ''}
       </section>
-      ${getbar(p)}
-      <nav class="tabs" style="--c:${esc(p.color)}">${tabs.map(([k, n, c]) => `<a href="#/p/${p.id}${k === 'about' ? '' : `/${k}`}" class="${k === tab ? 'on' : ''}">${n}${c ? `<small>${c}</small>` : ''}</a>`).join('')}</nav>
+      <nav class="tabs" style="--c:${esc(p.color)}">${tabs.map(([k, n, cnt]) => `<a href="#/p/${p.id}${k === 'about' ? '' : `/${k}`}" class="${k === tab ? 'on' : ''}">${n}${cnt ? `<small>${cnt}</small>` : ''}</a>`).join('')}</nav>
       ${body}
     `, p.name);
     if (version)
@@ -401,10 +454,63 @@ function renderProject(id, tab, version) {
         window.scrollTo({top: 0});
 }
 
+// ---------- просмотр скриншотов ----------
+function lightbox(p, start) {
+    let i = start;
+    const lb = document.createElement('div');
+    lb.className = 'lb';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-label', `Скриншоты: ${p.name}`);
+    const many = p.screens.length > 1;
+    const draw = () => {
+        const s = p.screens[i];
+        lb.innerHTML = `<div class="lb-stage"><img src="${esc(s.src)}" alt="${esc(s.caption || p.name)}">
+            <button class="icon-btn close" data-lb="close" aria-label="Закрыть">${icon('i-x')}</button>
+            ${many ? `<button class="icon-btn prev" data-lb="prev" aria-label="Предыдущий">${icon('i-left')}</button>
+            <button class="icon-btn next" data-lb="next" aria-label="Следующий">${icon('i-right')}</button>` : ''}</div>
+          <div class="lb-bar">${many ? `<span class="n">${i + 1} / ${p.screens.length}</span>` : ''}<span>${esc(s.caption || p.name)}</span></div>`;
+    };
+    const step = d => {
+        i = (i + d + p.screens.length) % p.screens.length;
+        draw();
+    };
+    const close = () => {
+        lb.remove();
+        removeEventListener('keydown', key);
+    };
+    const key = e => {
+        if (e.key === 'Escape')
+            close();
+        else if (e.key === 'ArrowRight' && many)
+            step(1);
+        else if (e.key === 'ArrowLeft' && many)
+            step(-1);
+    };
+    lb.addEventListener('click', e => {
+        const b = e.target.closest('[data-lb]');
+        if (b?.dataset.lb === 'prev')
+            step(-1);
+        else if (b?.dataset.lb === 'next')
+            step(1);
+        else if (b?.dataset.lb === 'close' || e.target === lb || e.target.classList.contains('lb-stage'))
+            close();
+    });
+    let x0 = null;
+    lb.addEventListener('touchstart', e => (x0 = e.touches[0].clientX), {passive: true});
+    lb.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - (x0 ?? 0);
+        if (many && Math.abs(dx) > 50)
+            step(dx < 0 ? 1 : -1);
+        x0 = null;
+    });
+    addEventListener('keydown', key);
+    draw();
+    document.body.append(lb);
+}
+
 // ---------- проверка файла ----------
 async function sha256(file) {
-    const buf = await file.arrayBuffer();
-    const h = await crypto.subtle.digest('SHA-256', buf);
+    const h = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
     return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -469,6 +575,14 @@ function wireDrop(drop) {
 }
 
 // ---------- общие обработчики ----------
+const dlg = document.getElementById('verify');
+
+function openVerify() {
+    dlg.querySelector('.verify-out').innerHTML = '';
+    wireDrop(dlg.querySelector('.drop'));
+    dlg.showModal();
+}
+
 document.addEventListener('click', e => {
     const c = e.target.closest('[data-copy]');
     if (c) {
@@ -483,34 +597,46 @@ document.addEventListener('click', e => {
     }
     const shot = e.target.closest('[data-shot]');
     if (shot) {
-        const lb = document.createElement('div');
-        lb.className = 'lightbox';
-        lb.innerHTML = `<img src="${esc(shot.dataset.shot)}" alt="">`;
-        lb.addEventListener('click', () => lb.remove());
-        document.body.append(lb);
+        const p = project(shot.dataset.project);
+        if (p)
+            lightbox(p, Number(shot.dataset.shot) || 0);
+        return;
     }
+    if (e.target.closest('[data-open-verify]')) {
+        e.preventDefault();
+        openVerify();
+        return;
+    }
+    const sc = e.target.closest('[data-scroll]');
+    if (sc) {
+        e.preventDefault();
+        document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+});
+
+// Подсветка карточки под курсором.
+document.addEventListener('pointermove', e => {
+    const card = e.target.closest?.('.card');
+    if (!card)
+        return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    card.style.setProperty('--my', `${e.clientY - r.top}px`);
 });
 
 new MutationObserver(() => app.querySelectorAll('.drop').forEach(wireDrop)).observe(app, {childList: true, subtree: true});
 
 document.addEventListener('keydown', e => {
-    if (e.key === '/' && !/input|textarea/i.test(document.activeElement?.tagName || '')) {
+    if (e.key === '/' && !/input|textarea/i.test(document.activeElement?.tagName || '') && !document.querySelector('.lb')) {
         const q = document.getElementById('q');
         if (q) {
             e.preventDefault();
             q.focus();
         }
     }
-    if (e.key === 'Escape')
-        document.querySelector('.lightbox')?.remove();
 });
 
-const dlg = document.getElementById('verify');
-document.getElementById('verify-open').addEventListener('click', () => {
-    dlg.querySelector('.verify-out').innerHTML = '';
-    wireDrop(dlg.querySelector('.drop'));
-    dlg.showModal();
-});
+document.getElementById('verify-open').addEventListener('click', openVerify);
 dlg.addEventListener('click', e => {
     // Клик мимо окна или по ссылке на версию — закрыть окно.
     if (e.target === dlg || e.target.closest('a[href^="#"]'))
@@ -553,8 +679,8 @@ fetch('catalog.json', {cache: 'no-cache'})
     .then(d => {
         state.data = d;
         document.getElementById('gh-link').href = d.site.github;
+        document.getElementById('foot-gh').href = d.site.github;
         document.getElementById('foot-gen').textContent = `Обновлено ${date(d.generatedAt)}`;
-        // marked и DOMPurify грузятся с defer — к этому моменту обычно уже есть.
         route();
     })
     .catch(() => {

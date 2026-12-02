@@ -23,7 +23,8 @@ catalog/<id>/        одна папка — одна программа
                        releasesRepo (если версии живут в своём публичном репозитории), hidden
   about.md             описание (Markdown)
   icon.png             значок (необязательно — иначе буквы в цвете программы)
-  screens/             снимки экрана (необязательно)
+  screens/             скриншоты (необязательно): 01.webp, 02.webp… — первый становится обложкой;
+                       подписи — в project.json, поле captions: {"01.webp": "что на снимке"}
 web/                 сам сайт: index.html, app.css, app.js — без сборщиков и зависимостей
 scripts/build.mjs    собирает _site/: карточки + версии из GitHub → catalog.json
 tools/pasw           команда для публикации

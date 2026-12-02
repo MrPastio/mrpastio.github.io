@@ -12,5 +12,9 @@
     "Panoramax"
   ],
   "source": "MrPastio/GeoQuesser",
-  "demo": "https://mrpastio.github.io/GeoQuesser/"
+  "demo": "https://mrpastio.github.io/GeoQuesser/",
+  "captions": {
+    "01.webp": "Раунд: где сделан этот снимок?",
+    "02.webp": "Выбор региона, раундов и правил"
+  }
 }

@@ -12,5 +12,8 @@
     "Python"
   ],
   "updated": "2026-11-29",
-  "install": "Нужны python3 и GTK4 с libadwaita; для видеокарты NVIDIA — `nvidia-smi`. Распакуй архив и запусти `./install.sh` — появится ярлык «Счётчик энергии». Папку после установки можно удалить. Свой тариф — в `~/.config/power-meter/tariff.json`. Убрать — `~/.local/opt/power-meter/install.sh --remove`."
+  "install": "Нужны python3 и GTK4 с libadwaita; для видеокарты NVIDIA — `nvidia-smi`. Распакуй архив и запусти `./install.sh` — появится ярлык «Счётчик энергии». Папку после установки можно удалить. Свой тариф — в `~/.config/power-meter/tariff.json`. Убрать — `~/.local/opt/power-meter/install.sh --remove`.",
+  "captions": {
+    "01.webp": "Расход сейчас, за час, за день и за месяц — и сколько это стоит"
+  }
 }

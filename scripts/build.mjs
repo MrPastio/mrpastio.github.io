@@ -148,7 +148,7 @@ async function main() {
             color: m.color || '#7c8cff',
             tags: m.tags || [],
             icon: p.icon ? `${assetsBase}/${p.icon}` : null,
-            screens: p.screens.map(s => `${assetsBase}/screens/${s}`),
+            screens: p.screens.map(s => ({src: `${assetsBase}/screens/${s}`, caption: m.captions?.[s] || ''})),
             about: p.about,
             demo: m.demo || null,
             source: repo?.url || null,
