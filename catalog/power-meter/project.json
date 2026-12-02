@@ -1,0 +1,16 @@
+{
+  "name": "Счётчик энергии",
+  "tagline": "Сколько ватт тратит ноутбук сейчас, за час и на каждое занятие.",
+  "category": "gnome",
+  "platforms": [
+    "linux"
+  ],
+  "status": "active",
+  "color": "#ffb547",
+  "tags": [
+    "GTK4",
+    "Python"
+  ],
+  "updated": "2026-11-29",
+  "install": "Распакуй архив и запусти `./install.sh`. Убрать — `./install.sh --remove`."
+}

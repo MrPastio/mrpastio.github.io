@@ -1,0 +1,15 @@
+{
+  "name": "TENFOLD",
+  "tagline": "Подготовка к экзаменам по C# и английскому: 32 модуля, практика и пробные экзамены.",
+  "category": "learning",
+  "platforms": [
+    "windows"
+  ],
+  "status": "active",
+  "color": "#3fb6a8",
+  "tags": [
+    "C#",
+    "Английский"
+  ],
+  "updated": "2026-08-31"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Виджеты стола",
+  "tagline": "Живые виджеты на рабочем столе GNOME и Клавдики на верхней панели.",
+  "category": "gnome",
+  "platforms": [
+    "linux"
+  ],
+  "status": "active",
+  "color": "#6aa8ff",
+  "tags": [
+    "GNOME Shell",
+    "Wayland",
+    "GJS"
+  ],
+  "updated": "2026-12-02",
+  "install": "Распакуй архив и запусти `./install.sh`, затем выйди из системы и зайди снова."
+}

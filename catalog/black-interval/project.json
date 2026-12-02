@@ -1,0 +1,16 @@
+{
+  "name": "Black Interval",
+  "tagline": "Атмосферный 3D-хоррор на 30–50 минут. Без сети и лишних зависимостей.",
+  "category": "games",
+  "platforms": [
+    "windows"
+  ],
+  "status": "active",
+  "color": "#c2414b",
+  "tags": [
+    "Хоррор",
+    "Godot"
+  ],
+  "updated": "2026-07-14",
+  "install": "Распакуй архив и запусти `BlackInterval.exe`. Лучше в наушниках."
+}

@@ -1,0 +1,16 @@
+{
+  "name": "StrongWorld",
+  "tagline": "Изометрическая экономическая песочница: форпост, жители, производство.",
+  "category": "games",
+  "platforms": [
+    "windows",
+    "web"
+  ],
+  "status": "dev",
+  "color": "#e8734a",
+  "tags": [
+    "Стратегия",
+    "Vite"
+  ],
+  "updated": "2026-10-08"
+}

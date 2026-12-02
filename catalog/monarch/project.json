@@ -1,0 +1,16 @@
+{
+  "name": "Monarch",
+  "tagline": "Бесплатный локальный ИИ-помощник для Windows. Всё твоё и на твоём компьютере.",
+  "category": "apps",
+  "platforms": [
+    "windows"
+  ],
+  "status": "beta",
+  "color": "#b48cff",
+  "tags": [
+    "ИИ",
+    "Локально"
+  ],
+  "releasesRepo": "MrPastio/monarch-releases",
+  "install": "Скачай установщик `.exe` и запусти. Обновления приходят сами."
+}

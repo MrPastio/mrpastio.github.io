@@ -1,0 +1,16 @@
+{
+  "name": "GeoQuesser",
+  "tagline": "Бесплатная игра «угадай место» на открытых снимках улиц.",
+  "category": "games",
+  "platforms": [
+    "web"
+  ],
+  "status": "active",
+  "color": "#4cd987",
+  "tags": [
+    "Браузер",
+    "Panoramax"
+  ],
+  "source": "MrPastio/GeoQuesser",
+  "demo": "https://mrpastio.github.io/GeoQuesser/"
+}
