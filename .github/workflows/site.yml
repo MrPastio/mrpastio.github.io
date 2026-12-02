@@ -13,13 +13,25 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'release' && 'relay' || 'build' }}
   cancel-in-progress: false
 
 jobs:
+  # Событие релиза идёт от тега, а Pages показывает только сборки из main.
+  # Поэтому релиз лишь запускает обычную сборку из main.
+  relay:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +51,7 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
