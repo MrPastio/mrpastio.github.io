@@ -13,5 +13,5 @@
     "GJS"
   ],
   "updated": "2026-12-02",
-  "install": "Распакуй архив и запусти `./install.sh`, затем выйди из системы и зайди снова."
+  "install": "Нужен GNOME Shell 51 на Wayland (например, Bazzite или Fedora 45). Распакуй архив и запусти `./install.sh`, затем выйди из системы и зайди снова. Папку после установки можно удалить. Убрать — `~/.local/opt/paswidget/install.sh --remove`."
 }
