@@ -3,14 +3,15 @@
   "tagline": "Изометрическая экономическая песочница: форпост, жители, производство.",
   "category": "games",
   "platforms": [
-    "windows",
     "web"
   ],
-  "status": "dev",
+  "status": "beta",
   "color": "#e8734a",
   "tags": [
     "Стратегия",
     "Vite"
   ],
-  "updated": "2026-10-08"
+  "updated": "2026-10-08",
+  "demo": "https://mrpastio.github.io/play/strongworld/",
+  "install": "Скачивать не нужно — нажми «Открыть онлайн». Игра сохраняется в браузере."
 }

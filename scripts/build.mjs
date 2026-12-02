@@ -113,6 +113,9 @@ async function main() {
     rmSync(OUT, {recursive: true, force: true});
     mkdirSync(OUT, {recursive: true});
     cpSync(join(ROOT, 'web'), OUT, {recursive: true});
+    // Веб-версии программ, которые можно открыть прямо на сайте («Открыть онлайн»).
+    if (existsSync(join(ROOT, 'play')))
+        cpSync(join(ROOT, 'play'), join(OUT, 'play'), {recursive: true});
 
     const projects = [];
     for (const p of loaded) {
