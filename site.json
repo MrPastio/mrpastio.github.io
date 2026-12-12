@@ -1,0 +1,14 @@
+{
+  "title": "PasWidget",
+  "tagline": "Весь мой софт в одном месте: виджеты, приложения, системы и игры. Скачать, посмотреть версии, проверить файл.",
+  "owner": "MrPastio",
+  "github": "https://github.com/MrPastio",
+  "hub": "MrPastio/mrpastio.github.io",
+  "categories": [
+    {"id": "gnome", "name": "Виджеты и GNOME"},
+    {"id": "apps", "name": "Приложения"},
+    {"id": "systems", "name": "Системы"},
+    {"id": "games", "name": "Игры"},
+    {"id": "learning", "name": "Учёба"}
+  ]
+}

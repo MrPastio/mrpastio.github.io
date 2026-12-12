@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# pasw — публикация софта PasWidget на сайт.
+#   pasw list                         что есть в каталоге и последние версии
+#   pasw new <id> "Название"          новая карточка (catalog/<id>)
+#   pasw publish <id> <версия> <файлы…> [-n "что нового" | -f notes.md] [--beta]
+#   pasw next <id>                    подсказать следующую версию
+#   pasw build                        собрать сайт локально в _site
+#   pasw sync                         отправить изменения карточек на GitHub (сайт пересоберётся сам)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+HUB="$(node -e 'console.log(require(process.argv[1]).hub)' "$ROOT/site.json")"
+
+die() { echo "pasw: $*" >&2; exit 1; }
+
+card_field() { # <id> <поле>
+    node -e 'const p=require(process.argv[1]);const v=p[process.argv[2]];console.log(v===undefined?"":v)' \
+        "$ROOT/catalog/$1/project.json" "$2"
+}
+
+need_card() {
+    [[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "id «$1»: только латиница в нижнем регистре, цифры и дефис"
+    [[ -f "$ROOT/catalog/$1/project.json" ]] || die "карточки «$1» нет. Создай: pasw new $1 \"Название\""
+}
+
+last_version() { # <id> — последняя версия проекта в общем хранилище
+    { gh release list --repo "$HUB" --limit 200 --json tagName -q '.[].tagName' 2>/dev/null || true; } \
+        | sed -n "s/^$1-v//p" \
+        | node -e '
+            import("'"$ROOT"'/scripts/lib.mjs").then(({compareVersions}) => {
+              const v = require("fs").readFileSync(0, "utf8").split("\n").filter(Boolean);
+              v.sort(compareVersions); console.log(v.pop() || "");
+            })'
+}
+
+cmd_list() {
+    local tags
+    tags="$(gh release list --repo "$HUB" --limit 200 --json tagName -q '.[].tagName' 2>/dev/null || true)"
+    for d in "$ROOT"/catalog/*/; do
+        local id name ext ver
+        id="$(basename "$d")"
+        name="$(card_field "$id" name)"
+        ext="$(card_field "$id" releasesRepo)"
+        if [[ -n "$ext" ]]; then
+            ver="$(gh release view --repo "$ext" --json tagName -q .tagName 2>/dev/null || echo —) (из $ext)"
+        else
+            ver="$(grep -E "^$id-v" <<<"$tags" | head -1 | sed "s/^$id-v//" || true)"
+            ver="${ver:-—}"
+        fi
+        printf '%-16s %-22s %s\n' "$id" "$name" "$ver"
+    done
+}
+
+cmd_next() {
+    need_card "$1"
+    local last
+    last="$(last_version "$1")"
+    node -e 'import(process.argv[1]).then(m=>console.log(m.nextVersion(process.argv[2])))' "$ROOT/scripts/lib.mjs" "$last"
+}
+
+cmd_new() {
+    local id="${1:-}" name="${2:-}"
+    [[ -n "$id" && -n "$name" ]] || die 'нужно: pasw new <id> "Название"'
+    [[ "$id" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "id «$id»: только латиница в нижнем регистре, цифры и дефис"
+    [[ ! -e "$ROOT/catalog/$id" ]] || die "карточка «$id» уже есть"
+    mkdir -p "$ROOT/catalog/$id"
+    node -e '
+      const [file, name] = process.argv.slice(1);
+      const colors = ["#6aa8ff","#b48cff","#4cd987","#ffb547","#58c4dd","#e8734a","#3fb6a8","#8e6cf0"];
+      const p = {name, tagline: "", category: "apps", platforms: ["linux"], status: "dev",
+                 color: colors[Math.floor(Math.random()*colors.length)], tags: [],
+                 updated: new Date().toISOString().slice(0,10)};
+      require("fs").writeFileSync(file, JSON.stringify(p, null, 2) + "\n");
+    ' "$ROOT/catalog/$id/project.json" "$name"
+    printf '%s — коротко, что это и зачем.\n' "$name" > "$ROOT/catalog/$id/about.md"
+    echo "Создал catalog/$id: заполни project.json и about.md, значок — icon.png, снимки — screens/."
+}
+
+cmd_publish() {
+    local id="${1:-}" ver="${2:-}"
+    [[ -n "$id" && -n "$ver" ]] || die 'нужно: pasw publish <id> <версия> <файлы…> [-n "что нового"] [--beta]'
+    shift 2
+    need_card "$id"
+    ver="${ver#v}"
+    [[ "$ver" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]*$ ]] || die "версия «$ver» странная — нужно вроде 1.2.0"
+    [[ -z "$(card_field "$id" releasesRepo)" ]] || die "версии «$id» публикуются в $(card_field "$id" releasesRepo), не здесь"
+
+    local notes="" notes_file="" beta=() files=()
+    while (($#)); do
+        case "$1" in
+            -n|--notes) notes="$2"; shift 2 ;;
+            -f|--notes-file) notes_file="$2"; shift 2 ;;
+            --beta) beta=(--prerelease); shift ;;
+            *) [[ -f "$1" ]] || die "файла нет: $1"; files+=("$1"); shift ;;
+        esac
+    done
+    ((${#files[@]})) || die "нет файлов для публикации"
+
+    local tag="$id-v$ver" name
+    name="$(card_field "$id" name)"
+    gh release view "$tag" --repo "$HUB" >/dev/null 2>&1 && die "версия $ver у «$name» уже есть — подними номер (подсказка: pasw next $id)"
+
+    local tmp
+    tmp="$(mktemp)"
+    trap 'rm -f "$tmp"' RETURN
+    if [[ -n "$notes_file" ]]; then cp "$notes_file" "$tmp"
+    elif [[ -n "$notes" ]]; then printf '%s\n' "$notes" > "$tmp"
+    else printf 'Версия %s.\n' "$ver" > "$tmp"
+    fi
+
+    echo "Публикую $name $ver: ${#files[@]} файл(ов)…"
+    gh release create "$tag" "${files[@]}" --repo "$HUB" --title "$name $ver" --notes-file "$tmp" "${beta[@]}" >/dev/null
+    echo "Готово. Через пару минут версия будет на сайте: https://${HUB#*/}/#/p/$id/versions"
+}
+
+cmd_build() { node "$ROOT/scripts/build.mjs" "$@"; }
+
+cmd_sync() {
+    cd "$ROOT"
+    git add catalog site.json
+    if git diff --cached --quiet; then echo "Изменений в карточках нет."; return; fi
+    git commit -qm "Каталог: $(git diff --cached --name-only | sed -n 's#^catalog/\([^/]*\)/.*#\1#p' | sort -u | paste -sd, -)"
+    git push -q
+    echo "Отправил. Сайт пересоберётся сам через пару минут."
+}
+
+# Для окна публикации: id<TAB>название карточек, куда можно класть версии.
+cmd_cards() {
+    for d in "$ROOT"/catalog/*/; do
+        local id
+        id="$(basename "$d")"
+        [[ -z "$(card_field "$id" releasesRepo)" ]] && printf '%s\t%s\n' "$id" "$(card_field "$id" name)"
+    done
+}
+
+case "${1:-}" in
+    list) cmd_list ;;
+    cards) cmd_cards ;;
+    next) shift; cmd_next "${1:-}" ;;
+    new) shift; cmd_new "$@" ;;
+    publish) shift; cmd_publish "$@" ;;
+    build) shift; cmd_build "$@" ;;
+    sync) cmd_sync ;;
+    ''|-h|--help|help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+    *) die "не знаю команду «$1». Список: pasw help" ;;
+esac

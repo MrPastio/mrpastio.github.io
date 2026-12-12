@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "buildings": {
+    "command": {
+      "src": "./assets/buildings/command.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "residence": {
+      "src": "./assets/buildings/residence.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "clinic": {
+      "src": "./assets/buildings/clinic.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "farm": {
+      "src": "./assets/buildings/farm.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "quarry": {
+      "src": "./assets/buildings/quarry.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "steelworks": {
+      "src": "./assets/buildings/steelworks.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "refinery": {
+      "src": "./assets/buildings/refinery.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "wall": {
+      "src": "./assets/buildings/wall.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "gate": {
+      "src": "./assets/buildings/gate.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "wire": {
+      "src": "./assets/buildings/wire.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "tower": {
+      "src": "./assets/buildings/tower.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "bunker": {
+      "src": "./assets/buildings/bunker.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "barracks": {
+      "src": "./assets/buildings/barracks.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "warehouse": {
+      "src": "./assets/buildings/warehouse.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "generator": {
+      "src": "./assets/buildings/generator.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "solar": {
+      "src": "./assets/buildings/solar.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "mine": {
+      "src": "./assets/buildings/mine.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "concretePlant": {
+      "src": "./assets/buildings/concretePlant.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "oilPump": {
+      "src": "./assets/buildings/oilPump.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "market": {
+      "src": "./assets/buildings/market.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "radio": {
+      "src": "./assets/buildings/radio.svg",
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    }
+  },
+  "props": {
+    "tree": {
+      "src": "./assets/props/tree.svg",
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    "rock": {
+      "src": "./assets/props/rock.svg",
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    "courier": {
+      "src": "./assets/props/courier.svg",
+      "anchor": [
+        0.5,
+        1
+      ]
+    },
+    "courier-carry": {
+      "src": "./assets/props/courier-carry.svg",
+      "anchor": [
+        0.5,
+        1
+      ]
+    }
+  }
+}

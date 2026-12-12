@@ -1,0 +1,15 @@
+{
+  "name": "AtlasOS",
+  "tagline": "Система в духе macOS поверх Bazzite KDE. Предшественник LincolnOS.",
+  "category": "systems",
+  "platforms": [
+    "linux"
+  ],
+  "status": "archive",
+  "color": "#5e8bff",
+  "tags": [
+    "KDE Plasma",
+    "BlueBuild"
+  ],
+  "source": "MrPastio/AtlasOS"
+}

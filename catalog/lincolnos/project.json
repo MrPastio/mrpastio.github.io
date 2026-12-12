@@ -1,0 +1,15 @@
+{
+  "name": "LincolnOS",
+  "tagline": "Своя система на основе Bazzite GNOME.",
+  "category": "systems",
+  "platforms": [
+    "linux"
+  ],
+  "status": "dev",
+  "color": "#9aa4b8",
+  "tags": [
+    "Bazzite",
+    "Fedora Atomic"
+  ],
+  "updated": "2026-11-27"
+}

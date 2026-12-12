@@ -1,0 +1,22 @@
+{
+  "name": "Curio",
+  "tagline": "Движок рисованной анимации на Python: кисть, тушь, гравюра, объёмные персонажи и звук.",
+  "category": "apps",
+  "platforms": [
+    "linux"
+  ],
+  "status": "active",
+  "color": "#e0a458",
+  "tags": [
+    "Python",
+    "Анимация",
+    "MIT"
+  ],
+  "source": "MrPastio/Curio",
+  "updated": "2026-12-12",
+  "install": "Нужны Python 3 и ffmpeg. `git clone https://github.com/MrPastio/Curio curio`, затем `pip install numpy opencv-python cairocffi Pillow shapely`. Папка, где лежит `curio`, должна быть в `sys.path`. Подробности — в README репозитория.",
+  "captions": {
+    "01.webp": "Объёмная фигура: посадка на скамью, хват свёртка, складки пуховика",
+    "02.webp": "Три одетых персонажа с одного ракурса со спины"
+  }
+}

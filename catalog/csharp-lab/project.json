@@ -1,0 +1,15 @@
+{
+  "name": "C# Lab",
+  "tagline": "Учим C# как в Duolingo, но только настоящим кодом — без викторин.",
+  "category": "learning",
+  "platforms": [
+    "web"
+  ],
+  "status": "dev",
+  "color": "#8e6cf0",
+  "tags": [
+    "C#",
+    "Обучение"
+  ],
+  "updated": "2026-09-11"
+}
