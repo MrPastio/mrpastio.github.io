@@ -159,7 +159,7 @@ function coverBlock(p) {
 function card(p, i) {
     const r = latest(p);
     const ver = r ? `<span class="badge ver" style="--c:${esc(p.color)}">v${esc(r.version)}</span>`
-        : p.demo ? '<span class="badge online">онлайн</span>' : '<span class="badge none">скоро</span>';
+        : p.demo ? '<span class="badge online">онлайн</span>' : p.status === 'archive' ? '' : '<span class="badge none">скоро</span>';
     return `<a class="card rise" href="#/p/${p.id}" style="--c:${esc(p.color)};--i:${i}">
       ${coverBlock(p)}
       <div class="card-body">
@@ -305,7 +305,7 @@ function getBlock(p) {
         extra.push(`<a class="btn ghost big" href="${esc(p.source)}" target="_blank" rel="noopener">${icon('i-code')}Исходники</a>`);
     if (!r) {
         return `<div class="get"><div class="get-row">${extra.join('')}</div>
-          <div class="info">${p.demo ? 'Работает в браузере — скачивать ничего не нужно.' : 'Версий пока нет — первая появится здесь.'}</div></div>`;
+          <div class="info">${p.demo ? 'Работает в браузере — скачивать ничего не нужно.' : p.status === 'archive' ? 'Проект в архиве, готовых файлов нет.' : 'Версий пока нет — первая появится здесь.'}</div></div>`;
     }
     const files = realAssets(r);
     const best = bestAsset(r, state.os) || (files.length === 1 ? files[0] : null);

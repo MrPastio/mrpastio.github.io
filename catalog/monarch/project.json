@@ -5,14 +5,14 @@
   "platforms": [
     "windows"
   ],
-  "status": "beta",
+  "status": "archive",
   "color": "#b48cff",
   "tags": [
     "ИИ",
     "Локально"
   ],
   "releasesRepo": "MrPastio/monarch-releases",
-  "install": "Скачай установщик `.exe` и запусти. Обновления приходят сами.",
+  "install": "Скачай установщик `.exe` и запусти. Проект заморожен, исправления не выходят.",
   "captions": {
     "01.webp": "Первый запуск: Monarch сам подбирает модель под компьютер",
     "02.webp": "Monarch Security: режимы защиты и проверка действий Оскара"
